@@ -1,0 +1,63 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    ":semanticCommits",
+    ":timezone(America/New_York)",
+    "security:openssf-scorecard",
+    "abandonments:recommended"
+  ],
+  "enabledManagers": [
+    "nuget"
+  ],
+  "configMigration": true,
+  "dependencyDashboard": {
+    "enabled": false
+  },
+  "branchConcurrentLimit": 5,
+  "rangeStrategy": "pin",
+  "major": {
+    "enabled": false,
+    "automerge": false
+  },
+  "minor": {
+    "enabled": true,
+    "automerge": false,
+    "automergeType": "pr",
+    "rebaseWhen": "auto"
+  },
+  "patch": {
+    "enabled": true,
+    "automerge": false,
+    "automergeType": "pr",
+    "rebaseWhen": "auto"
+  },
+  "pin": {
+    "enabled": true,
+    "automerge": false,
+    "automergeType": "pr",
+    "rebaseWhen": "auto"
+  },
+  "separateMinorPatch": false,
+  "rebaseWhen": "conflicted",
+  "packageRules": [
+    {
+      "groupName": "Entity Framework Core packages",
+      "matchDatasources": [
+        "nuget"
+      ],
+      "matchPackageNames": [
+        "Microsoft.EntityFrameworkCore*"
+      ]
+    },
+    {
+      "groupName": "xUnit packages",
+      "matchDatasources": [
+        "nuget"
+      ],
+      "matchPackageNames": [
+        "xunit*"
+      ]
+    }
+  ]
+}
