@@ -7,6 +7,7 @@ permissions:
   contents: write
   pull-requests: write
   issues: read
+  actions: write
 
 jobs:
   renovate:
@@ -24,3 +25,22 @@ jobs:
           RENOVATE_REPOSITORIES: ${{ github.repository }}
           RENOVATE_AUTODISCOVER: 'false'
           LOG_LEVEL: debug
+
+      - name: Dispatch CI for Renovate pull requests
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          GH_HOST: ${{ github.server_url }}
+        shell: bash
+        run: |
+          export GH_HOST="${GH_HOST#https://}"
+
+          gh pr list \
+            --state open \
+            --author "app/github-actions" \
+            --json headRefName,isCrossRepository \
+            --jq '.[] | select(.isCrossRepository == false) | .headRefName | select(startswith("renovate/"))' |
+          while IFS= read -r branch; do
+            echo "Dispatching CI for $branch"
+            gh workflow run ci.yml --ref "$branch"
+          done  
