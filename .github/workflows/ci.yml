@@ -34,3 +34,48 @@ jobs:
 
       - name: Run tests
         run: dotnet test --configuration Release --no-build --no-restore --verbosity normal
+
+  publish-status:
+    name: Publish CI Status
+    needs: build-and-test
+    if: ${{ always() && !cancelled() }}
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      statuses: write
+
+    steps:
+      - name: Publish commit status
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          API_URL: ${{ github.api_url }}
+          COMMIT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          BUILD_RESULT: ${{ needs.build-and-test.result }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        shell: bash
+        run: |
+          if [[ "$BUILD_RESULT" == "success" ]]; then
+            STATE="success"
+            DESCRIPTION="Build and tests passed"
+          else
+            STATE="failure"
+            DESCRIPTION="Build and tests did not pass"
+          fi
+
+          curl --fail-with-body --silent --show-error \
+            --request POST \
+            --header "Authorization: Bearer $GH_TOKEN" \
+            --header "Accept: application/vnd.github+json" \
+            "$API_URL/repos/$GH_REPO/statuses/$COMMIT_SHA" \
+            --data "$(jq -n \
+              --arg state "$STATE" \
+              --arg description "$DESCRIPTION" \
+              --arg target_url "$RUN_URL" \
+              '{
+                state: $state,
+                context: "ci/build-and-test",
+                description: $description,
+                target_url: $target_url
+              }')"
