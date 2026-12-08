@@ -23,13 +23,19 @@ namespace Battleship.API.Controllers
         }
 
         [HttpPost]
-        public ActionResult<CreateGameResponse> CreateGame()
+        public ActionResult<CreateGameResponse> CreateGame([FromBody] CreateGameRequest request)
         {
-            var game = _gameFactory.CreateGame();
+            if (request != null && request?.BoardSize > 0)
+            {
 
-            _gameStore.Add(game);
+                var game = _gameFactory.CreateGame(request.BoardSize);
 
-            return Ok(new CreateGameResponse(game.Id, game.GameConfiguration.BoardSize, game.GameConfiguration.FleetConfiguration.Fleet.Count));
+                _gameStore.Add(game);
+
+                return Ok(new CreateGameResponse(game.Id, game.GameConfiguration.BoardSize, game.ShipsRemaining));
+            }
+
+            return BadRequest("Must pass in valid values");
         }
 
         [HttpGet("{id:guid}")]

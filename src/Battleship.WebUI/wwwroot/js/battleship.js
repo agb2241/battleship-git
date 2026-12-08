@@ -20,8 +20,23 @@ document.addEventListener('DOMContentLoaded', async function () {
 });
 
 async function createGame() {
+
+    let boardSizeInput = document.getElementById('boardSize').value;
+    boardSize = parseInt(boardSizeInput, 10);
+
+    // Default to 20 if the input field is empty or non-numeric
+    if (isNaN(boardSize) || boardSize <= 0) {
+        boardSize = 20;
+    }
+
+    // Crucial: Use apiBaseUrl here since your C# controller now expects a JSON body
     const response = await fetch(apiBaseUrl, {
-        method: 'POST'
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json', // REQUIRED: Tells C# to parse the body as JSON
+            'Accept': 'application/json'
+        },
+        body: JSON.stringify({ boardSize: boardSize })
     });
 
     if (!response.ok) {
@@ -36,6 +51,8 @@ async function createGame() {
     gameWon = false;
 
     localStorage.setItem('battleshipGameId', game.gameId);
+
+    console.log(game);
 
     document.getElementById('shots-fired').textContent = '0';
     document.getElementById('ships-remaining').textContent = game.shipCount;

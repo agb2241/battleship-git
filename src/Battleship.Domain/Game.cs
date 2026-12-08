@@ -34,6 +34,7 @@ namespace Battleship.Domain
 
         public bool IsWon => Gameboard.Ships.All(x => x.IsSunk);
         public int ShipsRemaining => Gameboard.Ships.Count(x => x.IsSunk == false);
+        public int MaxShotsAllowed => 45;
 
 
 
@@ -72,6 +73,11 @@ namespace Battleship.Domain
 
         public ShotSummary FireShot(Coordinate coordinate)
         {
+            if(IsWon == false && Gameboard.Shots.Count == MaxShotsAllowed)
+            {
+                throw new InvalidOperationException("You did not win the game in the defined amount of shots.");
+            }
+
             if(IsWon == true)
             {
                 throw new InvalidOperationException("The game is already won. You cannot continue firing shots.");
