@@ -8,6 +8,7 @@ permissions:
   pull-requests: write
   issues: read
   actions: write
+  statuses: read
 
 jobs:
   renovate:
@@ -33,14 +34,51 @@ jobs:
           GH_HOST: ${{ github.server_url }}
         shell: bash
         run: |
+          set -euo pipefail
+
           export GH_HOST="${GH_HOST#https://}"
 
           gh pr list \
             --state open \
             --author "app/github-actions" \
-            --json headRefName,isCrossRepository \
-            --jq '.[] | select(.isCrossRepository == false) | .headRefName | select(startswith("renovate/"))' |
-          while IFS= read -r branch; do
-            echo "Dispatching CI for $branch"
-            gh workflow run ci.yml --ref "$branch"
-          done  
+            --limit 100 \
+            --json number,headRefName,headRefOid,isCrossRepository \
+            --jq '.[] |
+              select(.isCrossRepository == false) |
+              select(.headRefName | startswith("renovate/")) |
+              [.number, .headRefName, .headRefOid] |
+              @tsv' |
+          while IFS=$'\t' read -r pr_number branch sha; do
+
+            echo "Evaluating PR #$pr_number"
+            echo "Branch: $branch"
+            echo "Commit: $sha"
+
+            status=$(gh api \
+              "repos/$GH_REPO/commits/$sha/status" \
+              --jq '[.statuses[] |
+                select(.context == "ci/build-and-test")] |
+                .[0].state // "missing"')
+
+            echo "Current CI status: $status"
+
+            case "$status" in
+              success)
+                echo "Skipping: CI already passed."
+                ;;
+              failure|error)
+                echo "Skipping: CI previously failed."
+                ;;
+              pending)
+                echo "Skipping: CI is pending."
+                ;;
+              missing)
+                echo "Dispatching CI for $branch"
+                gh workflow run ci.yml --ref "$branch"
+                ;;
+              *)
+                echo "Unexpected CI status: $status"
+                exit 1
+                ;;
+            esac
+          done

@@ -23,23 +23,20 @@
   "minor": {
     "enabled": true,
     "automerge": false,
-    "automergeType": "pr",
-    "rebaseWhen": "auto"
+    "automergeType": "pr"
   },
   "patch": {
     "enabled": true,
     "automerge": false,
-    "automergeType": "pr",
-    "rebaseWhen": "auto"
+    "automergeType": "pr"
   },
   "pin": {
     "enabled": true,
     "automerge": false,
-    "automergeType": "pr",
-    "rebaseWhen": "auto"
+    "automergeType": "pr"
   },
   "separateMinorPatch": false,
-  "rebaseWhen": "conflicted",
+  "rebaseWhen": "behind-base-branch",
   "packageRules": [
     {
       "groupName": "Entity Framework Core packages",
